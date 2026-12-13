@@ -47,5 +47,17 @@
   },
   "devDependencies": {
     "gh-pages": "^3.2.3"
+  },
+  "overrides": {
+    "cross-spawn@^6.0.0": "6.0.8",
+    "cross-spawn@7.0.3": "7.1.1",
+    "cross-spawn@^7.0.0": "7.1.1",
+    "cross-spawn@^7.0.2": "7.1.1"
+  },
+  "resolutions": {
+    "cross-spawn@^6.0.0": "6.0.8",
+    "cross-spawn@7.0.3": "7.1.1",
+    "cross-spawn@^7.0.0": "7.1.1",
+    "cross-spawn@^7.0.2": "7.1.1"
   }
 }
