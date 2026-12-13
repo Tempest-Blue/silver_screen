@@ -10,7 +10,8 @@ import InfiniteScroll from "react-infinite-scroll-component"
 import Fade from 'react-reveal/Fade'
 import youtube from '../images/youtube.png'
 import rotten_tomatoes from '../images/rotten_tomatoes.svg'
-import * as AWS from 'aws-sdk'
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
+import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb'
 
 const useStyles = theme => ({
   main: {
@@ -119,10 +120,12 @@ class Movies extends React.Component {
   loadAWS = async () => {
     const configuration = {
       region: 'us-west-1',
-      secretAccessKey: process.env.REACT_APP_SECRET_ACCESS_KEY,
-      accessKeyId: process.env.REACT_APP_ACCESS_KEY_ID,
+      credentials: {
+        secretAccessKey: import.meta.env.VITE_SECRET_ACCESS_KEY,
+        accessKeyId: import.meta.env.VITE_ACCESS_KEY_ID,
+      },
     }
-    AWS.config.update(configuration)
+    this.docClient = DynamoDBDocumentClient.from(new DynamoDBClient(configuration))
     const keys = await this.scanTable('api_keys')
     const newState = {
       youtube_api_key: keys.find((key) => key.id.toLowerCase().includes('youtube')).value,
@@ -132,19 +135,16 @@ class Movies extends React.Component {
   }
 
   scanTable = async (tableName) => {
-    var docClient = new AWS.DynamoDB.DocumentClient();
-
-    const params = {
-      TableName: tableName,
-    }
-
     const scanResults = []
-    let items
+    let exclusiveStartKey
     do {
-      items = await docClient.scan(params).promise()
-      items.Items.forEach((item) => scanResults.push(item))
-      params.ExclusiveStartKey = items.LastEvaluatedKey
-    } while (typeof items.LastEvaluatedKey !== "undefined")
+      const items = await this.docClient.send(new ScanCommand({
+        TableName: tableName,
+        ExclusiveStartKey: exclusiveStartKey,
+      }))
+      scanResults.push(...(items.Items || []))
+      exclusiveStartKey = items.LastEvaluatedKey
+    } while (exclusiveStartKey)
 
     return scanResults
   }
